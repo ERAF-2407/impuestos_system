@@ -1,0 +1,2176 @@
+"use client";
+import React, {
+  useState,
+  useEffect,
+  ChangeEvent,
+  FormEvent,
+  MouseEvent,
+} from "react";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import {
+  faArrowLeftLong,
+  faEllipsis,
+  faTrashCan,
+} from "@fortawesome/free-solid-svg-icons";
+import LoadingOverlay from "@/app/components/Loader";
+
+import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import ModalCreateActivity from "@/app/components/Modal/ModalCreateEconomicActivity";
+import jwt from "jsonwebtoken";
+import FooterEn from "@/app/components/Footer/FooterEn";
+import axios from "axios";
+import { CircularProgressbar } from "react-circular-progressbar";
+import MyMap from "@/app/components/Maps/Maps";
+import Modal from "@/app/components/Modal/Modal";
+import { renderInput, renderSelect } from "@/app/components/RenderField";
+import Carga from "@/app/components/Carga";
+import NameTaxpayer from "@/app/components/NameTaxpayer";
+import ValidatePatent from "@/app/components/ValidatePatent";
+import { useDocumentTitle } from "@/app/hooks/useDocumentTitle";
+import { validateSizeFiles } from "@/utils/file_utils";
+
+type Parish = {
+  id: number;
+  name: string;
+};
+
+type TypeLicence = {
+  id: number;
+  name: string;
+};
+
+interface ITaxpayer {
+  id: number;
+  name: string;
+  taxpayer_id: string;
+  user_id: number;
+  rif: string;
+  state: string;
+  municipality: string;
+  parish: string;
+  sector: string;
+  local_phone: string;
+  cellphone: string;
+  profile: boolean;
+}
+
+interface UserSession {
+  user: {
+    email?: string;
+    fullname?: string;
+    user_id?: number;
+    taxpayer_id?: string;
+    session_id?: string;
+    csrf_token?: string;
+    check?: string;
+    taxpayer_session?: string;
+    profile?: string;
+  };
+}
+
+interface FileWithBinary {
+  name: string;
+  binary: Uint8Array;
+  type: string;
+}
+
+interface FilesByRequirement {
+  [key: string]: (File | FileWithBinary)[];
+}
+interface TableData {
+  firstRow: string;
+  secondRow: string;
+  thirdRow: string;
+  fourthRow: string;
+  fifthRow: any;
+}
+
+interface Requirement {
+  expedient_id: number; // Identificador único del requisito
+  expedient_patent_id: number; // Identificador del expediente padre
+  name: string; // Nombre del requisito
+  number?: string; // Número (opcional)
+  date_expedition?: string; // Fecha de expedición (opcional)
+  date_expiration?: string; // Fecha de expiración (opcional)
+  have?: boolean; // Booleano para indicar si tiene el requisito
+  file?: File | null; // Archivo adjunto (opcional)
+  fileValid?: File | null; // Archivo adjunto (opcional)
+  id?: number;
+  mandatory_document?: boolean; // Indica si el documento es obligatorio
+}
+
+interface Activity {
+  activity: string;
+  division: string;
+  group: string;
+  _class: string;
+  branch: string;
+  activityName: string;
+  divisionName: string;
+  groupName: string;
+  _className: string;
+  branchName: string;
+  activityCode: string;
+  divisionCode: string;
+  groupCode: string;
+  classCode: string;
+  branchCode: string;
+}
+
+let ids_to_send_list: string[] = [];
+
+const convertArrayBufferToBase64 = (arrayBuffer: ArrayBuffer | null) => {
+  if (arrayBuffer === null) return null;
+
+  const base64String = Buffer.from(arrayBuffer).toString("base64");
+
+  return base64String;
+};
+
+const RequestActivityEconomicLicenseCreate = () => {
+  useDocumentTitle("Crear Solicitud de Licencia de Actividades Económicas");
+
+  const [showModal, setShowModal] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [checkCreate, setCheckCreate] = useState(false);
+  const totalSteps = 6;
+
+  const steps: any = 6;
+  const [requirements, setRequirements] = useState<Requirement[]>([]);
+  const [number_activities, setNumberActivities] = useState(0);
+  const secretKey = process.env.NEXT_PUBLIC_NEXTAUTH_SECRET;
+
+  const [tableIdsError, setTableIdsError] = useState("");
+  const [objectParishError, setObjectParishError] = useState("");
+  const [objectSectorError, setObjectSectorError] = useState("");
+  const [objectStreetError, setObjectStreetError] = useState("");
+  const [objectBuildingError, setObjectBuildingError] = useState("");
+  const [objectBuildingNumberError, setObjectBuildingNumberError] =
+    useState("");
+  const [objectLandAreaError, setobjectLandAreaError] = useState("");
+  const [objectCadastralNumberError, setObjectCadastralNumberError] =
+    useState("");
+  const [objectConstructionAreaError, setObjectConstructionAreaError] =
+    useState("");
+
+  const [objectLicenceTypeError, setObjectLicenceTypeError] = useState("");
+  const [objectImageError, setObjectImageError] = useState("");
+
+  const [objectLastPaymentDateError, setObjectLastPaymentDateError] =
+    useState("");
+  const [errorExpedients, setErrorExpedients] = useState("");
+
+  const fetchData = async (url: any, data: any) => {
+    setIsLoading(true);
+    try {
+      const response = await axios.post(url, data, {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+      if (response.data.result) {
+        setIsLoading(false);
+        return JSON.parse(response.data.result);
+      }
+    } catch (error) {
+      // console.error("Error fetching data:", error);
+      setIsLoading(false);
+      return null;
+    }
+    setIsLoading(false);
+  };
+
+  const [licenceNumber, setLicenceNumber] = useState("");
+  // const handleLicenceNumberChange = (event: ChangeEvent<HTMLInputElement>) => {
+  //   setLicenceNumber(event.target.value);
+  //   if (event.target.value.trim()) {
+  //     setObjectLicenceNumberError("");
+  //   }
+  // };
+  const [lastPaymentDate, setLastPaymentDate] = useState("");
+  const handleLastPaymentDateChange = (
+    event: ChangeEvent<HTMLInputElement>
+  ) => {
+    setLastPaymentDate(event.target.value);
+    if (event.target.value.trim()) {
+      setObjectLastPaymentDateError("");
+    }
+  };
+  type State = {
+    id: number;
+    name: string;
+  };
+
+  type Municipality = {
+    id: number;
+    name: string;
+  };
+  const [tableData, setTableData] = useState<TableData[]>([]);
+  const [sector, setSector] = useState("");
+
+  const handleSectorChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setSector(event.target.value);
+    if (event.target.value.trim()) {
+      setObjectSectorError("");
+    }
+  };
+  const [street, setStreet] = useState("");
+  const handleStreetChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setStreet(event.target.value);
+    if (event.target.value.trim()) {
+      setObjectStreetError("");
+    }
+  };
+  const [building, setBuilding] = useState("");
+  const handleBuildingChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setBuilding(event.target.value);
+    if (event.target.value.trim()) {
+      setObjectBuildingError("");
+    }
+  };
+  const [buildingNumber, setBuildingNumber] = useState("");
+  const handleBuildingNumberChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setBuildingNumber(event.target.value);
+    if (event.target.value.trim()) {
+      setObjectBuildingNumberError("");
+    }
+  };
+  const [cadastralNumber, setCadastralNumber] = useState("");
+  const handleCadastralNumberChange = (
+    event: ChangeEvent<HTMLInputElement>
+  ) => {
+    setCadastralNumber(event.target.value);
+  };
+  const [landArea, setLandArea] = useState("");
+  const handleLandAreaChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setLandArea(event.target.value);
+  };
+  const [constructionArea, setConstructionArea] = useState("");
+  const handleConstructionAreaChange = (
+    event: ChangeEvent<HTMLInputElement>
+  ) => {
+    setConstructionArea(event.target.value);
+  };
+  const [parishes, setParishes] = useState<Parish[]>([]);
+  const [parish, setParish] = useState<
+    string | number | readonly string[] | undefined
+  >("");
+  const handleParishes = (event: ChangeEvent<HTMLSelectElement>) => {
+    setParish(event.target.value);
+    if (event.target.value.trim()) {
+      setObjectParishError("");
+    }
+  };
+  const [licenceTypes, setLicenceTypes] = useState<TypeLicence[]>([]);
+  const [licenceType, setLicenceType] = useState<
+    string | number | readonly string[] | undefined
+  >("");
+
+  // useEffect(() => {
+  //   console.log("Licence type updated:", licenceType);
+  // }, [licenceType]);
+
+  const handleLicenceTypes = (event: ChangeEvent<HTMLSelectElement>) => {
+    setLicenceType(event.target.value);
+    if (event.target.value.trim()) {
+      setObjectLicenceTypeError("");
+    }
+  };
+
+  const [showModalCreateActivities, setModalCreateActivities] = useState(false);
+
+  function getModalActivities() {
+    setModalCreateActivities(true);
+  }
+
+  const [activities, setActivities] = useState<Activity[]>([]);
+
+  const handleAddActivity = (
+    activity: string,
+    division: string,
+    group: string,
+    _class: string,
+    branch: string,
+    activityName: string,
+    divisionName: string,
+    groupName: string,
+    _className: string,
+    branchName: string,
+    activityCode: string,
+    divisionCode: string,
+    groupCode: string,
+    classCode: string,
+    branchCode: string
+  ) => {
+    setActivities([
+      {
+        activity,
+        division,
+        group,
+        _class,
+        branch,
+        activityName,
+        divisionName,
+        groupName,
+        _className,
+        branchName,
+        activityCode,
+        divisionCode,
+        groupCode,
+        classCode,
+        branchCode,
+      },
+    ]);
+    // Update the table data here
+    let name_list = [
+      activityName,
+      divisionName,
+      groupName,
+      _className,
+      branchName,
+    ].filter((item) => item !== null);
+    let code_list = [
+      activityCode,
+      divisionCode,
+      groupCode,
+      classCode,
+      branchCode,
+    ].filter((item) => item !== null);
+    let id_list = [activity, division, group, _class, branch].filter(
+      (item) => item !== ""
+    );
+    let last_id_in_list = id_list[id_list.length - 1];
+
+    ids_to_send_list.push(last_id_in_list);
+    // console.log(ids_to_send_list);
+    setTimeout(() => {
+      const trashIcon = document.getElementById(
+        `fifth_row_table_${number_activities}`
+      );
+      trashIcon?.classList.remove("hidden");
+    }, 0);
+
+    const newTableData: TableData = {
+      firstRow: tableData.length === 0 ? "1" : `${tableData.length + 1}`, // Updated condition
+      secondRow: `${code_list.join("/")}`,
+      thirdRow: `${name_list.join("/")}`,
+      fourthRow: "Aceptado",
+      fifthRow: (
+        <button type="button" onClick={() => handleDeleteRow(tableData.length)}>
+          <FontAwesomeIcon
+            icon={faTrashCan}
+            className="font-medium text-slate-500 dark:text-slate-500 *:ine"
+          />
+        </button>
+      ),
+    };
+
+    setTableData((prevTableData) => [...prevTableData, newTableData]);
+  };
+
+  const [lat, setLat] = useState(0);
+  const [lon, setLon] = useState(0);
+
+  const handleLocationChange = (newLat: number, newLon: number) => {
+    setLat(newLat);
+
+    setLon(newLon);
+  };
+
+  const validateRequirements = () => {
+    for (let requirement of requirements) {
+      // Si el campo "have" es falso, validar los otros campos
+      if (!requirement.have) {
+        if (
+          !requirement.number ||
+          !requirement.date_expedition ||
+          !requirement.date_expiration ||
+          !requirement.file
+        ) {
+          // Si alguno de los campos está vacío, retorna para evitar la ejecución
+          return false;
+        }
+      }
+    }
+    // Si todos los requerimientos cumplen las validaciones, continuar el proceso
+    return true;
+  };
+
+  const handleNext = async () => {
+    const FormOne = document.getElementById("current1");
+    const FormTwo = document.getElementById("current2");
+    const FormThree = document.getElementById("current3");
+    const FormFour = document.getElementById("current4");
+    const FormFive = document.getElementById("current5");
+    const FormSix = document.getElementById("current6");
+    // Si currentStep es 1, muestra current1 y oculta current2
+    if (currentStep === 1) {
+      // Muestra current1 y oculta current2
+      if (FormOne) {
+        FormOne.style.display = "none"; // Asegúrate de que current1 esté visible
+      }
+      if (FormTwo) {
+        FormTwo.style.display = "block";
+      }
+      if (FormThree) {
+        FormThree.style.display = "none";
+      }
+      setCurrentStep(currentStep + 1);
+    } else if (currentStep === 2) {
+      if (FormOne) {
+        FormOne.style.display = "none"; // Asegúrate de que current1 esté visible
+      }
+      if (FormTwo) {
+        FormTwo.style.display = "none";
+      }
+      if (FormThree) {
+        FormThree.style.display = "block";
+      }
+      setCurrentStep(currentStep + 1);
+    } else if (currentStep === 3) {
+      if (FormOne) {
+        FormOne.style.display = "none"; // Asegúrate de que current1 esté visible
+      }
+      if (FormTwo) {
+        FormTwo.style.display = "none";
+      }
+      if (FormThree) {
+        FormThree.style.display = "none";
+      }
+      if (FormFour) {
+        FormFour.style.display = "block";
+      }
+      if (FormFive) {
+        FormFive.style.display = "none";
+      }
+      if (FormSix) {
+        FormSix.style.display = "none";
+      }
+      setCurrentStep(currentStep + 1);
+    } else if (currentStep === 4) {
+      if (FormOne) {
+        FormOne.style.display = "none"; // Asegúrate de que current1 esté visible
+      }
+      if (FormTwo) {
+        FormTwo.style.display = "none";
+      }
+      if (FormThree) {
+        FormThree.style.display = "none";
+      }
+      if (FormFour) {
+        FormFour.style.display = "none";
+      }
+      if (FormFive) {
+        FormFive.style.display = "block";
+      }
+      if (FormSix) {
+        FormSix.style.display = "none";
+      }
+      setCurrentStep(currentStep + 1);
+    } else if (currentStep === 5) {
+      if (FormOne) {
+        FormOne.style.display = "none"; // Asegúrate de que current1 esté visible
+      }
+      if (FormTwo) {
+        FormTwo.style.display = "none";
+      }
+      if (FormThree) {
+        FormThree.style.display = "none";
+      }
+      if (FormFour) {
+        FormFour.style.display = "none";
+      }
+      if (FormFive) {
+        FormFive.style.display = "none";
+      }
+      if (FormSix) {
+        FormSix.style.display = "block";
+      }
+      setCurrentStep(currentStep + 1);
+    }
+  };
+
+  const handleBack = () => {
+    const FormOne = document.getElementById("current1");
+    const FormTwo = document.getElementById("current2");
+    const FormThree = document.getElementById("current3");
+    const FormFour = document.getElementById("current4");
+    const FormFive = document.getElementById("current5");
+    const FormSix = document.getElementById("current6");
+
+    // Verifica si currentStep es mayor que 1 para asegurar que haya avanzado al menos un paso
+    if (currentStep > 1) {
+      // Oculta el formulario anterior y muestra el actual
+      switch (currentStep) {
+        case 2:
+          if (FormOne) {
+            FormOne.style.display = "block";
+          }
+          if (FormTwo) {
+            FormTwo.style.display = "none";
+          }
+          break;
+        case 3:
+          if (FormOne) {
+            FormOne.style.display = "none";
+          }
+          if (FormTwo) {
+            FormTwo.style.display = "block";
+          }
+          if (FormThree) {
+            FormThree.style.display = "none";
+          }
+          break;
+        case 4:
+          if (FormTwo) {
+            FormTwo.style.display = "none";
+          }
+          if (FormThree) {
+            FormThree.style.display = "block";
+          }
+          if (FormFour) {
+            FormFour.style.display = "none";
+          }
+          break;
+        case 5:
+          if (FormThree) {
+            FormThree.style.display = "none";
+          }
+          if (FormFour) {
+            FormFour.style.display = "block";
+          }
+          if (FormFive) {
+            FormFive.style.display = "none";
+          }
+          break;
+        case 6:
+          if (FormFour) {
+            FormFour.style.display = "none";
+          }
+          if (FormFive) {
+            FormFive.style.display = "block";
+          }
+          if (FormSix) {
+            FormSix.style.display = "none";
+          }
+          break;
+        default:
+          console.log("Paso inválido");
+      }
+      setCurrentStep(currentStep - 1); // Retrocede al paso anterior
+    }
+  };
+  const url = process.env.NEXT_PUBLIC_URL_INSTANCE;
+  const [currentStep, setCurrentStep] = useState(1);
+  const [name, setName] = useState("");
+  const [taxpayerSession, setTaxpayerSession] = useState<ITaxpayer | null>(
+    null
+  );
+  const [townhallData, setTownhall] = useState<ITaxpayer | null>(null);
+
+  const router = useRouter();
+
+  const { data: session, status } = useSession() as {
+    data: UserSession;
+    status: string;
+  };
+  useEffect(() => {
+    if (session && session.user) {
+      if (session.user.taxpayer_id === "false") {
+        router.push("/page/profile/create");
+      } else if (session.user.profile === "true") {
+        return;
+      } else {
+        const fetchTaxpayer = async () => {
+          const data = {
+            taxpayer_id: session.user.taxpayer_id,
+            taxpayer_session: session.user.taxpayer_session,
+          };
+          const token = jwt.sign(data, `${secretKey}`);
+          const result = await fetchData(`${url}/website/profile`, { token });
+          if (result) {
+            setTaxpayerSession(result.taxpayer_session);
+            setName(result.taxpayer_session.name);
+          }
+        };
+        fetchTaxpayer();
+      }
+    }
+  }, [session, router, secretKey, url]);
+
+  useEffect(() => {
+    const fetchUses = async () => {
+      const result = await fetchData(`${url}/website/patent/tc_use`, {});
+      if (result) {
+        setLicenceTypes(result.use);
+      }
+    };
+    fetchUses();
+  }, [url]);
+
+  useEffect(() => {
+    const fetchTownhall = async () => {
+      const result = await fetchData(`${url}/website/get/townhall`, {});
+      if (result) {
+        setTownhall(result.data);
+      }
+    };
+    fetchTownhall();
+  }, [url]);
+
+  useEffect(() => {
+    const fetchParishes = async () => {
+      const result = await fetchData(`${url}/website/get/parish_2`, {});
+      if (result) {
+        setParishes(result.parishes);
+      }
+    };
+    fetchParishes();
+  }, [url]);
+  function base64ToFile(
+    base64: string,
+    filename: string,
+    mimeType: string
+  ): File {
+    // Convierte la cadena base64 en un Blob
+    const byteString = atob(base64);
+    const ab = new ArrayBuffer(byteString.length);
+    const ia = new Uint8Array(ab);
+    for (let i = 0; i < byteString.length; i++) {
+      ia[i] = byteString.charCodeAt(i);
+    }
+    const blob = new Blob([ab], { type: mimeType });
+
+    // Convierte el Blob en un objeto File
+    return new File([blob], filename, { type: mimeType });
+  }
+  const send_ids = async () => {
+    if (ids_to_send_list.length == 0) {
+      setTableIdsError("Debe seleccionar una  Actividades Económicas");
+      return;
+    }
+    setTableIdsError("");
+    const data = {
+      ids: ids_to_send_list,
+    };
+    const token = jwt.sign(data, `${secretKey}`);
+    const result: any = await fetchData(
+      `${url}/search/request/patent/requirements`,
+      {
+        token,
+      }
+    );
+    if (result) {
+      // console.log(result.expedients);
+      for (let index = 0; index < result.expedients.length; index++) {
+        const requeriment = result.expedients[index];
+        const file = requeriment.file;
+        if (requeriment.file) {
+          requeriment.file = base64ToFile(
+            file,
+            requeriment.filename,
+            requeriment.filetype
+          );
+        }
+      }
+      setRequirements(result.expedients);
+      handleNext();
+    }
+  };
+  const handleDeleteRow = (rowIndex: number) => {
+    ids_to_send_list.splice(rowIndex, 1);
+    setTableData((prevTableData) => {
+      const filteredData = prevTableData.filter(
+        (data, index) => index !== rowIndex
+      );
+      return filteredData.map((data, index) => {
+        if (index < rowIndex) {
+          return data; // Keep the row number unchanged
+        } else {
+          return {
+            ...data,
+            firstRow: `${index + 1}`, // Update the firstRow property
+          };
+        }
+      });
+    });
+  };
+  // const [selectedFile, setSelectedFile] = useState(null);
+
+  // const handleSubmit = () => {
+  //   // Aquí puedes validar si se ha subido una imagen
+  //   if (selectedFile) {
+  //     // Imagen subida, proceder con el envío del formulario
+  //     console.log("Imagen subida:", selectedFile);
+  //   } else {
+  //     // No se ha subido una imagen, mostrar un mensaje de error
+  //     console.log("No se ha subido una imagen");
+  //   }
+  // };
+  const numberOfImages = 5;
+  const [hasImageUploaded, setHasImageUploaded] = useState<boolean[]>(
+    new Array(numberOfImages).fill(false)
+  );
+
+  const [uploadedImageNames, setuploadedImageNames] = useState<string[]>(
+    new Array(5).fill("")
+  );
+
+  const [uploadedImageIds, setuploadedImageIds] = useState<number[]>(
+    new Array(5).fill(null)
+  );
+
+  const [uploadedImageBinaries, setUploadedImageBinaries] = useState<
+    (ArrayBuffer | null)[]
+  >(new Array(5).fill(null));
+
+  const [binaryArray, setBinaryArray] = useState<(string | null)[]>(
+    new Array(5).fill(null)
+  );
+
+  const [fileArray, setFileArray] = useState<(File | null)[]>(
+    new Array(5).fill(null)
+  );
+
+  const handleImageUpload = (
+    fileName: string,
+    response: any,
+    index: number,
+    file: File | null,
+    binary: ArrayBuffer | null
+  ) => {
+    setuploadedImageNames((prevFileNames) => {
+      prevFileNames[index] = fileName;
+      return [...prevFileNames];
+    });
+
+    setuploadedImageIds((prevImageIds) => {
+      prevImageIds[index] = response;
+      return [...prevImageIds];
+    });
+
+    setFileArray((prevFiles) => {
+      prevFiles[index] = file;
+      return [...prevFiles];
+    });
+
+    // Guardar el binario de la imagen en el índice correspondiente
+    setUploadedImageBinaries((prevBinaries) => {
+      prevBinaries[index] = binary;
+      return [...prevBinaries];
+    });
+    // Actualizar el estado de hasImageUploaded en el índice correspondiente
+    setHasImageUploaded((prev) => {
+      const newUploadedStates = [...prev];
+      newUploadedStates[index] = true; // Marca como verdadero en el índice correspondiente
+      return newUploadedStates;
+    });
+  };
+
+  useEffect(() => {
+    const binaryArrayTemp = uploadedImageBinaries.map(
+      convertArrayBufferToBase64
+    );
+
+    setBinaryArray(binaryArrayTemp);
+  }, [uploadedImageNames, uploadedImageIds, uploadedImageBinaries]);
+
+  const convertFileToBase64 = async (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const target = e.target as FileReader;
+        if (target && target.result) {
+          const binaryArrayBuffer = target.result;
+          const base64 = convertArrayBufferToBase64(
+            binaryArrayBuffer as ArrayBuffer
+          );
+          resolve(base64 !== null ? base64 : "");
+        } else {
+          resolve("");
+        }
+      };
+      reader.onerror = function (error) {
+        reject(error);
+      };
+      reader.readAsArrayBuffer(file);
+    });
+  };
+
+  const collectData = async () => {
+    const expedientData = await Promise.all(
+      requirements.map(async (requirement) => {
+        const expedientId = requirement["expedient_id"];
+        const expedientPatentId = requirement["expedient_patent_id"]; // Recolectar el parent ID
+
+        const hasPaymentReceiptElement = document.getElementById(
+          `data-have-${expedientId}`
+        ) as HTMLInputElement;
+        const documentNumberElement = document.getElementById(
+          `data-name-${expedientId}`
+        ) as HTMLInputElement;
+        const dateRequestElement = document.getElementById(
+          `data-date-expedition-${expedientId}`
+        ) as HTMLInputElement;
+        const dateDueElement = document.getElementById(
+          `data-date-expiration-${expedientId}`
+        ) as HTMLInputElement;
+        const fileElement = document.getElementById(
+          `file-input-${expedientId}`
+        ) as HTMLInputElement;
+
+        const hasPaymentReceipt = hasPaymentReceiptElement.checked;
+        const documentNumber = documentNumberElement
+          ? documentNumberElement.value
+          : "";
+        const dateRequest = dateRequestElement ? dateRequestElement.value : "";
+        const dateDue = dateDueElement ? dateDueElement.value : "";
+
+        let filename = "";
+        let filetype = "";
+        let binary = "";
+
+        if (fileElement && fileElement.files && fileElement.files.length > 0) {
+          const file = fileElement.files[0];
+          if (file) {
+            filename = file.name;
+            filetype = file.type;
+            binary = await convertFileToBase64(file); // Espera hasta que se convierta el archivo a base64
+          }
+        }
+
+        if (!hasPaymentReceipt) {
+          return {
+            expedient_id: expedientId,
+            has_payment_receipt: 0,
+            expedient_patent_id: expedientPatentId,
+            document_number: documentNumber,
+            date_request: dateRequest,
+            date_due: dateDue,
+            filename: filename,
+            filetype: filetype,
+            binary: binary, // base64
+          };
+        } else {
+          return {
+            expedient_id: expedientId,
+            has_payment_receipt: 1,
+            expedient_patent_id: expedientPatentId,
+          };
+        }
+      })
+    );
+
+    return JSON.stringify(expedientData);
+  };
+
+  // Función para manejar cambios en los inputs
+  const handleInputChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    expedient_id: number
+  ) => {
+    const { name, value, type, checked } = e.target;
+
+    setRequirements((prev) =>
+      prev.map((req) =>
+        req.expedient_id === expedient_id
+          ? {
+              ...req,
+              [name]: type === "checkbox" ? checked : value,
+              // Si el checkbox es desmarcado, vaciar los campos
+              ...(type === "checkbox" && checked
+                ? {
+                    number: "",
+                    date_expedition: "",
+                    date_expiration: "",
+                    file: null,
+                  }
+                : {}),
+            }
+          : req
+      )
+    );
+    // console.log(requirements);
+  };
+
+  // useEffect(() => {
+  //   console.log(requirements); // Verificar el estado actualizado
+  // }, [requirements]);
+
+  const handleFileReqChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    expedient_id: number
+  ) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files?.[0]; // Asegurarse de que hay un archivo
+
+      const validFileTypes = ["image/jpeg", "image/png", "application/pdf"];
+      let errorFile = document.getElementById(
+        `error-file-${expedient_id}`
+      ) as HTMLInputElement;
+
+      if (!validFileTypes.includes(file.type)) {
+        errorFile.innerText = "Debe subir una imagen jpeg o archivo PDF";
+        setIsLoading(false);
+        setRequirements((prevState) =>
+          prevState.map((conf) =>
+            conf.id === expedient_id
+              ? {
+                  ...conf,
+                  fileValid: null,
+                  file: null,
+                  photo: "",
+                  tmp: "",
+                }
+              : conf
+          )
+        );
+
+        return;
+      } else if (["image/png", "image/jpeg"].includes(file.type)) {
+        if (file.size > 3000000) {
+          errorFile.innerText = "Las imagenes no pueden pesar mas de 3 MB";
+          setIsLoading(false);
+          setRequirements((prevState) =>
+            prevState.map((conf) =>
+              conf.id === expedient_id
+                ? {
+                    ...conf,
+                    fileValid: null,
+                    file: null,
+                    photo: "",
+                    tmp: "",
+                  }
+                : conf
+            )
+          );
+
+          return;
+        }
+      } else {
+        if (file.size > 8000000) {
+          errorFile.innerText = "Los archivos PDF no pueden pesar mas de 8 MB";
+          setIsLoading(false);
+          setRequirements((prevState) =>
+            prevState.map((conf) =>
+              conf.id === expedient_id
+                ? {
+                    ...conf,
+                    fileValid: null,
+                    file: null,
+                    photo: "",
+                    tmp: "",
+                  }
+                : conf
+            )
+          );
+
+          return;
+        }
+      }
+      errorFile.innerText = "";
+
+      if (!file) {
+        console.error("No file selected");
+        return;
+      }
+
+      // Actualizar el estado correctamente
+      setRequirements((prev) =>
+        prev.map((req) =>
+          req.expedient_id === expedient_id
+            ? {
+                ...req,
+                file: file, // Guardar el archivo en el estado
+              }
+            : req
+        )
+      );
+
+      // Mensaje de log para comprobar si el archivo fue asignado
+      // console.log("Archivo asignado:", file);
+    }
+  };
+
+  const createSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setIsLoading(true); // Mover setIsLoading al inicio
+
+    const send_data = async () => {
+      let stablishmentIds: any = [];
+      // let expedientList: any = []
+      try {
+        // Subida de imágenes
+        for (let index = 0; index < images.length; index++) {
+          const file = images[index];
+          const formData = new FormData();
+          formData.append("file", file);
+
+          const response = await axios.post(
+            `${url}/website/patent/create/photo/establishment`,
+            formData,
+            {
+              headers: {
+                "Content-Type": "multipart/form-data",
+              },
+            }
+          );
+
+          if (response.data) {
+            stablishmentIds = [...stablishmentIds, response.data.id];
+          }
+        }
+
+        const stablishmentIdsFormatted = [[6, 0, stablishmentIds]];
+        const idsToSendReady = ids_to_send_list.map((id) => [
+          0,
+          "0",
+          { activity_economic_id: parseInt(id) },
+        ]);
+
+        const expedientLost = await collectData();
+
+        if (taxpayerSession) {
+          const data = {
+            taxpayer_id: taxpayerSession.id,
+            type_patent: licenceType,
+            // patent_number: licenceNumber,
+            // last_payment: lastPaymentDate.toString(),
+            // filename: uploadedImageNames[0],
+            parish_id: parish,
+            sector: sector,
+            street: street,
+            building: building,
+            house: buildingNumber,
+            lat: lat,
+            lng: lon,
+            cadastral_certificate: cadastralNumber,
+            land_area: landArea,
+            construction_area: constructionArea,
+            photo_establishment: stablishmentIdsFormatted,
+            activity_economic_line_ids: idsToSendReady,
+            expedient_ids: expedientLost,
+            // receipt_payment: binaryArray[0],
+          };
+
+          const token = jwt.sign(data, `${secretKey}`);
+          const result = await fetchData(
+            `${url}/website/create/patent/request/industry/commerce`,
+            { token }
+          );
+
+          if (result.status === true) {
+            // Redirige solo si todo el proceso fue exitoso
+            setShowModal(false);
+            // setCheckCreate(true)
+            // redirectCreate()
+            router.push("/page/patent/requestEconomicActivityLicense");
+            router.refresh();
+          }
+        }
+      } catch (error) {
+        console.error("Error fetching data:", error);
+        setIsLoading(false);
+      } finally {
+        // Desactiva el estado de carga al final del proceso, independientemente del resultado
+        setIsLoading(false);
+      }
+    };
+
+    await send_data();
+  };
+
+  const [images, setImages] = useState<File[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleImageUploadNew = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setObjectImageError("");
+    const selectedFiles = Array.from(e.target.files || []);
+    for (const file of selectedFiles) {
+      // Validación de tipo de archivo
+      if (!["image/png", "image/jpeg"].includes(file.type)) {
+        setError("Solo se permiten archivos de tipo PNG o JPEG");
+        return; // Detén la ejecución si hay un archivo no válido
+      }
+
+      // Validación de tamaño de archivo
+      if (file.size > 3000000) {
+        setError("Las imágenes no pueden pesar más de 3 MB");
+        return; // Detén la ejecución si hay un archivo no válido
+      }
+      setError("");
+    }
+
+    // Paso 2: Si todos los archivos son válidos, filtrarlos
+    const validFiles = selectedFiles.filter((file) => {
+      return (
+        ["image/png", "image/jpeg"].includes(file.type) && file.size <= 3000000
+      );
+    });
+
+    // Verifica si hay archivos válidos
+    if (validFiles.length === 0) {
+      setError("No se han seleccionado archivos válidos");
+      return;
+    }
+
+    const totalImages = images.length + selectedFiles.length;
+    if (totalImages > 4) {
+      setError("Solo se deben cargar 4 imágenes");
+      setImages((prevImages) => [
+        ...prevImages,
+        ...selectedFiles.slice(0, 4 - prevImages.length),
+      ]);
+    } else {
+      setError(null);
+      setImages((prevImages) => [...prevImages, ...selectedFiles]);
+    }
+  };
+
+  const handleRemoveImage = (
+    event: MouseEvent<HTMLButtonElement>,
+    index: number
+  ) => {
+    event.preventDefault();
+    setImages((prevImages) => prevImages.filter((_, i) => i !== index));
+  };
+  // AQUI TERMINA
+  if (session && session.user.profile === "true") {
+    return <ValidatePatent />;
+  }
+
+  if (!taxpayerSession || !townhallData) {
+    return <LoadingOverlay />;
+  }
+  return (
+    <>
+      <div className=" flex flex-col  items-center justify-center">
+        <form onSubmit={createSubmit}>
+          {isLoading && <Carga />}
+          <div className="  overflow-hidden relative  ">
+            <div className="flex flex-col  items-center justify-center ">
+              <div className="mx-auto  mt-2">
+                <NameTaxpayer data={taxpayerSession} />
+                <div className=" bg-gray-100 container shadow-lg rounded-lg p-1 m-4 w-[20rem] sm:w-[80rem] md:w-[80rem]">
+                  <div className="flex items-center mx-20"></div>
+                  <div className="flex items-center justify-start">
+                    <div className=" flex  mt-2 sm:mt-10 md:mt-10 mb items-center mx-2 sm:mx-20 md:mx-20 ">
+                      <a href=" /page/patent/requestEconomicActivityLicense">
+                        <div className="icono-grande mr-2 sm:mr-8 md:mr-8">
+                          <FontAwesomeIcon
+                            icon={faArrowLeftLong}
+                            fontSize={30}
+                            className="text-blue-900 cursor-pointer"
+                          />
+                        </div>
+                      </a>
+                      <div className="w-10 h-10 sm:w-16 sm:h-16 md:w-20 md:h-20  ">
+                        <CircularProgressbar
+                          value={(currentStep / totalSteps) * 100}
+                          text={`${currentStep} de ${steps}`}
+                          styles={{
+                            path: {
+                              // Path color
+                              stroke: `#57708c`,
+                            },
+                            text: {
+                              // Text color
+                              fill: "#57708c",
+                              // Text size
+                              fontSize: "22px",
+                            },
+                          }}
+                        />
+                      </div>
+                      <h1 className="font-bold md:text-2xl sm:text-xl text-xs  text-blue-900 opacity-80  ml-4 sm:ml-8 md:ml-8">
+                        Solicitud de Licencia de Actividades Económicas
+                      </h1>
+                    </div>
+                  </div>
+                  <div
+                    id="current1"
+                    className={currentStep === 1 ? "visible " : "hidden"}
+                  >
+                    <div className="border-t border-gray-300 mt-5 pt-5"></div>
+                    <div className="flex justify-center items-center">
+                      {" "}
+                      {/* Replace for justify-between when you have to use the cards */}
+                      <h1 className="font-bold md:text-2xl sm:text-xl text-lg  text-blue-900 opacity-80 text-center">
+                        Datos Generales
+                      </h1>
+                    </div>
+
+                    <div className="border-t border-gray-300 mt-2 pt-5"></div>
+
+                    <div className="flex mb-5 justify-start sm:gap-32 md:gap-48 sm:mx-1 md:mx-16  items-center">
+                      <div className="flex space-x-2">
+                        <div className="sm:text-lg md:text-xl text-xs text-blue-900 text-center sm:ml-8 md:ml-8 ml-2">
+                          RIF
+                        </div>
+                      </div>
+                      <h1 className="font-medium sm:text-lg md:text-xl text-xs text-blue-900 ml-40">
+                        {taxpayerSession.rif}
+                      </h1>
+                    </div>
+                    <div className="flex justify-start sm:mx-0 md:mx-16 sm:gap-44 md:gap-44 gap-20 mb-5 items-center">
+                      <div className="flex space-x-2">
+                        <div className="sm:text-lg md:text-xl text-xs text-center text-blue-900 sm:ml-8 md:ml-8 ml-2">
+                          {/* quede aqui  */}
+                          Contribuyente
+                        </div>
+                      </div>
+                      <h1 className="font-medium sm:text-lg md:text-xl text-xs text-blue-900 sm:ml-16 md:ml-16 ml-1 ">
+                        {taxpayerSession.name}
+                      </h1>
+                    </div>
+                    <div className=" md:mx-24 mx-2 sm:mx-8">
+                      {renderSelect({
+                        label: "Tipo de Licencia",
+                        name: "licence_type",
+                        value: licenceType,
+                        onChange: handleLicenceTypes,
+                        options: licenceTypes,
+                        required: true,
+                        error: objectLicenceTypeError,
+                      })}
+                    </div>
+                  </div>
+                  <div
+                    id="current2"
+                    className={currentStep === 2 ? "visible " : "hidden"}
+                  >
+                    <div className="border-t border-gray-300 mt-8 pt-5"></div>
+                    <div
+                      style={{
+                        position: "relative",
+                        maxHeight: "400px",
+                        overflowY: "auto",
+                      }}
+                    >
+                      <table className=" w-full text-sm text-left  rtl:text-center text-white-fff dark:text-white-fff">
+                        <thead
+                          className="text-xs text-white-fff  bg-slate-500 "
+                          style={{ position: "sticky", top: 0 }}
+                        >
+                          <tr>
+                            <th
+                              scope="col"
+                              className="px-1 sm:px-3 md:px-6 py-3"
+                            >
+                              #
+                            </th>
+                            <th
+                              scope="col"
+                              className="px-1 sm:px-3 md:px-6 py-3"
+                            >
+                              Código
+                            </th>
+                            <th
+                              scope="col"
+                              className="px-1 sm:px-3 md:px-6 py-3"
+                            >
+                              Nombre de la actividad
+                            </th>
+                            <th
+                              scope="col"
+                              className="px-1 sm:px-3 md:px-6 py-3"
+                            >
+                              Estatus
+                            </th>
+                            <th
+                              scope="col"
+                              className="px-1 sm:px-3 md:px-6 py-3"
+                            >
+                              <FontAwesomeIcon icon={faEllipsis} />
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {tableData.length === 0 ? (
+                            <tr key={0}>
+                              <td
+                                colSpan={5}
+                                className="text-center text-slate-500 sm:text-2xl md:text-2xl text-sm py-4"
+                              >
+                                Ningún dato disponible en esta tabla.
+                              </td>
+                            </tr>
+                          ) : (
+                            tableData.map((data: TableData, index: number) => (
+                              <tr
+                                key={index}
+                                className="bg-white border-b dark:bg-white hover:bg-gray-50 text-xs sm:text-sm md:text-base"
+                              >
+                                <td
+                                  id={`first_row_table_${index + 1}`} // Unique ID for each row
+                                  scope="row"
+                                  className="px-6 py-4 font-medium text-slate-500 whitespace-nowrap dark:text-slate-500"
+                                >
+                                  {data.firstRow}
+                                </td>
+                                <td
+                                  id={`second_row_table_${index + 1}`}
+                                  className="px-6 py-4 font-medium text-slate-500 whitespace-nowrap dark:text-slate-500"
+                                >
+                                  {data.secondRow}
+                                </td>
+                                <td
+                                  id={`third_row_table_${index + 1}`}
+                                  className="px-6 py-4 font-medium text-slate-500 whitespace-normal dark:text-slate-500"
+                                >
+                                  {data.thirdRow}
+                                </td>
+                                <td
+                                  id={`fourth_row_table_${index + 1}`}
+                                  className="px-6 py-4 font-medium text-slate-500 whitespace-nowrap dark:text-slate-500"
+                                >
+                                  {data.fourthRow}
+                                </td>
+                                <td
+                                  id={`fifth_row_table_${index + 1}`}
+                                  className="px-6 py-4 font-medium text-slate-500 whitespace-nowrap dark:text-slate-500"
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteRow(index)}
+                                  >
+                                    <FontAwesomeIcon
+                                      icon={faTrashCan}
+                                      className="font-medium text-slate-500 dark:text-slate-500 *:ine"
+                                    />
+                                  </button>
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                    <div className="border-t border-gray-300 mt-8 pt-5"></div>
+                    <button
+                      onClick={getModalActivities}
+                      type="button"
+                      className="mt-2 mb-2 justify-end py-2 px-6 bg-slate-500 hover:bg-slate-600 text-white font-montserrat font-normal rounded-3xl"
+                    >
+                      <p className="flex-1 justify-end text-xs sm:text-sm md:text-base">
+                        <b>Añadir Registro</b>
+                      </p>
+                    </button>
+
+                    {tableIdsError && (
+                      <p className="text-red-600  flex justify-center ml-36">
+                        {tableIdsError}
+                      </p>
+                    )}
+                    <ModalCreateActivity
+                      isVisible={showModalCreateActivities}
+                      onClose={() => setModalCreateActivities(false)}
+                      onCreate={handleAddActivity}
+                    />
+                  </div>
+                  <div
+                    id="current3"
+                    className={currentStep === 3 ? "visible " : "hidden"}
+                  >
+                    <div className="border-t border-gray-300 mt-3 pt-2"></div>
+
+                    <h1 className="font-bold sm:text-xl md:text-2xl text-sm text-center text-blue-900 opacity-80 sm:ml-4 md:ml-8 mr-2.5">
+                      Requisitos
+                    </h1>
+                    <div className="border-t border-gray-300 mt-3 pt-5"></div>
+                    <div className="container mx-aut2 px-0 mb-2 sm:px-4 md:px-4 py-5">
+                      {requirements.map((requirement) => (
+                        <>
+                          <div
+                            key={requirement.expedient_id}
+                            className="flex flex-col mb-4 border-2 p-2 rounded-lg border-gray-200 bg-slate-200 text-blue-900 shadow-2xl shadow-gray-300"
+                            data-expedient-parent-id={
+                              requirement.expedient_patent_id
+                            }
+                            id={`expedient-#${requirement.expedient_id}`}
+                          >
+                            {/* Nombre del requisito */}
+                            <div className="mb-2">
+                              <h3 className="text-blue-900 font-bold sm:text-xl md:text-xl text-sm">
+                                {requirement.name}
+                              </h3>
+                            </div>
+
+                            {/* Contenedor principal con scroll horizontal en mobile */}
+                            <div className="md:grid md:grid-cols-5 md:gap-6">
+                              {/* Contenedor interno para scroll en mobile */}
+                              <div className="flex overflow-x-auto pb-2 md:contents">
+                                {/* Input Número */}
+                                <div className="flex-shrink-0 w-48 px-2 md:w-auto md:flex-shrink-[unset] md:px-4">
+                                  <div className="flex flex-col items-center h-full">
+                                    <label
+                                      htmlFor={`data-name-${requirement.expedient_id}`}
+                                      className="text-blue-900 sm:text-base md:text-base text-xs mb-2 text-center"
+                                    >
+                                      Número
+                                    </label>
+                                    <input
+                                      type="text"
+                                      id={`data-name-${requirement.expedient_id}`}
+                                      name="number"
+                                      className={`w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-900 ${
+                                        requirement.have
+                                          ? "bg-slate-400 bg-opacity-30 text-blue-900 text-opacity-45"
+                                          : "text-blue-900"
+                                      }`}
+                                      value={requirement.number || ""}
+                                      onChange={(e) => {
+                                        const value = e.target.value;
+                                        handleInputChange(
+                                          e,
+                                          requirement.expedient_id
+                                        );
+                                      }}
+                                      disabled={requirement.have}
+                                    />
+                                  </div>
+                                </div>
+
+                                {/* Input Fecha de Expedición */}
+                                <div className="flex-shrink-0 w-48 px-2 md:w-auto md:flex-shrink-[unset] md:px-0">
+                                  <div className="flex flex-col items-center h-full">
+                                    <label
+                                      htmlFor={`data-date-expedition-${requirement.expedient_id}`}
+                                      className="text-blue-900 sm:text-base md:text-base text-xs mb-2 text-center"
+                                    >
+                                      Fecha de Expedición
+                                    </label>
+                                    <input
+                                      type="date"
+                                      id={`data-date-expedition-${requirement.expedient_id}`}
+                                      name="date_expedition"
+                                      className={`w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-900 ${
+                                        requirement.have
+                                          ? "bg-slate-400 bg-opacity-30 text-blue-900 text-opacity-45"
+                                          : "text-blue-900"
+                                      }`}
+                                      value={requirement.date_expedition || ""}
+                                      onKeyDown={(e) => e.preventDefault()}
+                                      onChange={(e) => {
+                                        const today = new Date()
+                                          .toISOString()
+                                          .split("T")[0];
+                                        const minDate = new Date("1930-01-01")
+                                          .toISOString()
+                                          .split("T")[0];
+
+                                        if (!e.target.value.trim()) {
+                                          alert("Debe seleccionar una fecha.");
+                                        } else if (e.target.value < minDate) {
+                                          alert(
+                                            "La fecha de expedición no puede ser menor al año 1930."
+                                          );
+                                          e.target.value = "";
+                                        } else if (e.target.value > today) {
+                                          alert(
+                                            "La fecha de expedición no puede ser mayor al día de hoy."
+                                          );
+                                          e.target.value = "";
+                                        } else {
+                                          handleInputChange(
+                                            e,
+                                            requirement.expedient_id
+                                          );
+                                        }
+                                      }}
+                                      disabled={requirement.have}
+                                    />
+                                  </div>
+                                </div>
+
+                                {/* Input Fecha de Expiración */}
+                                <div className="flex-shrink-0 w-48 px-2 md:w-auto md:flex-shrink-[unset] md:px-0">
+                                  <div className="flex flex-col items-center h-full">
+                                    <label
+                                      htmlFor={`data-date-expiration-${requirement.expedient_id}`}
+                                      className="text-blue-900 sm:text-base md:text-base text-xs mb-2 text-center"
+                                    >
+                                      Fecha de Expiración
+                                    </label>
+                                    <input
+                                      type="date"
+                                      id={`data-date-expiration-${requirement.expedient_id}`}
+                                      name="date_expiration"
+                                      className={`w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-900 ${
+                                        requirement.have
+                                          ? "bg-slate-400 bg-opacity-30 text-blue-900 text-opacity-45"
+                                          : "text-blue-900"
+                                      }`}
+                                      value={requirement.date_expiration || ""}
+                                      onKeyDown={(e) => e.preventDefault()}
+                                      onChange={(e) => {
+                                        const today = new Date()
+                                          .toISOString()
+                                          .split("T")[0];
+                                        const minDate = new Date("1930-01-01")
+                                          .toISOString()
+                                          .split("T")[0];
+
+                                        if (!e.target.value.trim()) {
+                                          alert("Debe seleccionar una fecha.");
+                                        } else if (e.target.value < minDate) {
+                                          alert(
+                                            "La fecha de expedición no puede ser menor al año 1930."
+                                          );
+                                          e.target.value = "";
+                                        } else if (e.target.value < today) {
+                                          alert(
+                                            "La fecha de expedición no puede ser mayor al día de hoy."
+                                          );
+                                          e.target.value = "";
+                                        } else {
+                                          handleInputChange(
+                                            e,
+                                            requirement.expedient_id
+                                          );
+                                        }
+                                      }}
+                                      disabled={requirement.have}
+                                    />
+                                  </div>
+                                </div>
+
+                                {/* Input Imagen */}
+                                <div className="flex-shrink-0 w-48 px-2 md:w-auto md:flex-shrink-[unset] md:px-0">
+                                  <div className="flex flex-col items-center h-full">
+                                    <label
+                                      htmlFor={`data-image-${requirement.expedient_id}`}
+                                      className="text-blue-900 sm:text-base md:text-base text-xs mb-2 text-center"
+                                    >
+                                      Imagen
+                                    </label>
+                                    <label
+                                      htmlFor={`file-input-${requirement.expedient_id}`}
+                                      className="relative cursor-pointer"
+                                    >
+                                      <input
+                                        type="file"
+                                        id={`file-input-${requirement.expedient_id}`}
+                                        name="file"
+                                        onChange={(event) =>
+                                          handleFileReqChange(
+                                            event,
+                                            requirement.expedient_id
+                                          )
+                                        }
+                                        disabled={requirement.have}
+                                        className="hidden"
+                                      />
+                                      <div className="flex items-center justify-center w-full">
+                                        <div
+                                          className={`flex items-center justify-center text-center px-4 py-2 max-w-[140px] truncate ${
+                                            requirement.have
+                                              ? "bg-orange-400 bg-opacity-30 rounded-lg"
+                                              : " bg-red-500 rounded-lg shadow-md hover:bg-orange-400 transition duration-300"
+                                          }`}
+                                        >
+                                          <span className="sm:text-base md:text-base text-xs text-white text-truncate ">
+                                            {requirement.file
+                                              ? requirement.file.name
+                                              : "Subir Archivo"}
+                                          </span>
+                                        </div>
+                                      </div>
+                                    </label>
+                                  </div>
+                                </div>
+
+                                {/* Checkbox Lo Tengo */}
+                                <div className="flex-shrink-0 w-48 px-2 md:w-auto md:flex-shrink-[unset] md:px-0">
+                                  <div className="flex flex-col items-center h-full">
+                                    <label
+                                      htmlFor={`data-have-${requirement.expedient_id}`}
+                                      className="text-blue-900 sm:text-base md:text-base text-xs mb-2 text-center"
+                                    >
+                                      Lo Tengo
+                                    </label>
+                                    <label className="flex items-center switch">
+                                      <input
+                                        type="checkbox"
+                                        id={`data-have-${requirement.expedient_id}`}
+                                        name="have"
+                                        checked={requirement.have || false}
+                                        disabled={
+                                          requirement.mandatory_document
+                                        } //
+                                        onChange={(e) =>
+                                          handleInputChange(
+                                            e,
+                                            requirement.expedient_id
+                                          )
+                                        }
+                                      />
+                                      <span className="slider"></span>
+                                    </label>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                            {requirement.mandatory_document ? (
+                              <div className="text-red-600 text-xs sm:text-sm text-center mt-6">
+                                Este requisito es obligatorio cargarlo.
+                              </div>
+                            ) : null}
+                          </div>
+                          <p
+                            id={`error-file-${requirement.expedient_id}`}
+                            className="text-red-600 flex justify-center text-xs sm:text-base md:text-base"
+                          ></p>
+                        </>
+                      ))}
+                      {errorExpedients && (
+                        <p className="text-red-600 flex justify-center text-xs sm:text-base md:text-base">
+                          {errorExpedients}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <div
+                    id="current4"
+                    className={currentStep === 4 ? "visible " : "hidden"}
+                  >
+                    <div className="border-t border-gray-300 mt-3 pt-2"></div>
+
+                    <h1 className="font-montserrat sm:text-xl md:text-2xl text-sm text-center text-blue-900 opacity-80 ml-8">
+                      Ubicación de la Licencia
+                    </h1>
+                    <div className="border-t border-gray-300 mt-3 pt-5"></div>
+                    <div className="flex mb-5 justify-start sm:gap-32 md:gap-48 sm:mx-1 md:mx-16  items-center">
+                      <div className="flex space-x-2">
+                        <div className="sm:text-lg md:text-xl text-xs text-blue-900 text-center sm:ml-8 md:ml-8 ml-2">
+                          Estado
+                        </div>
+                      </div>
+                      <h1 className="font-medium ml-28 sm:text-lg md:text-xl text-xs text-blue-900  ">
+                        {townhallData.state}
+                      </h1>
+                    </div>
+                    <div className="flex mb-5 justify-start sm:gap-32 md:gap-48 sm:mx-1 md:mx-16  items-center">
+                      <div className="flex space-x-2">
+                        <div className="sm:text-lg md:text-xl text-xs text-center text-blue-900 sm:ml-8 md:ml-8 ml-2">
+                          Municipio
+                        </div>
+                      </div>
+                      <h1 className="font-medium ml-24 sm:text-lg md:text-xl text-xs text-blue-900 ">
+                        {townhallData.municipality}
+                      </h1>
+                    </div>
+                    <div className=" md:mx-24 mx-2 sm:mx-8">
+                      {renderSelect({
+                        label: "Parroquia",
+                        name: "parish",
+                        value: parish,
+                        onChange: handleParishes,
+                        options: parishes,
+                        required: true,
+                        error: objectParishError,
+                      })}
+
+                      {renderInput({
+                        label: "Sector",
+                        name: "sector",
+                        value: sector,
+                        onChange: handleSectorChange,
+                        readOnly: false,
+                        type: "text",
+                        uppercase: false,
+                        required: true,
+                        error: objectSectorError,
+                      })}
+
+                      {renderInput({
+                        label: "Calle/Avenida",
+                        name: "street",
+                        value: street,
+                        onChange: handleStreetChange,
+                        readOnly: false,
+                        type: "text",
+                        uppercase: false,
+                        required: true,
+                        error: objectStreetError,
+                      })}
+
+                      {renderInput({
+                        label: "Edif/Local/Casa",
+                        name: "building",
+                        value: building,
+                        onChange: handleBuildingChange,
+                        readOnly: false,
+                        type: "text",
+                        uppercase: false,
+                        required: true,
+                        error: objectBuildingError,
+                      })}
+
+                      {renderInput({
+                        label: "Número Edif/Local/Casa",
+                        name: "building_number",
+                        value: buildingNumber,
+                        onChange: handleBuildingNumberChange,
+                        readOnly: false,
+                        type: "text",
+                        uppercase: false,
+                        required: true,
+                        error: objectBuildingNumberError,
+                      })}
+                    </div>
+                  </div>
+                  <div
+                    id="current5"
+                    className={currentStep === 5 ? "visible " : "hidden"}
+                  >
+                    <h1 className="font-bold md:text-2xl sm:text-xl text-sm text-center text-blue-900 opacity-80 ml-8">
+                      Ubicación de la Licencia
+                    </h1>
+                    <div className="border-t border-gray-300 mt-3 pt-5"></div>
+
+                    <MyMap
+                      onLocationChange={handleLocationChange}
+                      initialLat={0}
+                      initialLon={0}
+                    />
+                  </div>
+                  <div
+                    id="current6"
+                    className={currentStep === 6 ? "visible " : "hidden"}
+                  >
+                    <div className="border-t border-gray-300 mt-3 pt-2"></div>
+
+                    <h1 className="font-montserrat md:text-2xl sm:text-xl text-sm text-center text-blue-900 opacity-80 ml-8 mt-5">
+                      Número Cédula Catastral
+                    </h1>
+                    <div className="border-t border-gray-300 mt-3 pt-5"></div>
+
+                    <div className="mt-5 md:mx-24 mx-2 sm:mx-8">
+                      {renderInput({
+                        label: "Número de Cédula Catastral",
+                        name: "cadastral_number",
+                        value: cadastralNumber,
+                        onChange: handleCadastralNumberChange,
+                        readOnly: false,
+                        type: "string",
+                        uppercase: false,
+                        required: true,
+                        error: objectCadastralNumberError,
+                      })}
+
+                      {renderInput({
+                        label: "Área del terreno en m²",
+                        name: "land_area",
+                        value: landArea,
+                        onChange: handleLandAreaChange,
+                        readOnly: false,
+                        type: "number",
+                        uppercase: false,
+                        required: true,
+                        error: objectLandAreaError,
+                      })}
+
+                      {renderInput({
+                        label: "Área de construcción en m²",
+                        name: "construction_area",
+                        value: constructionArea,
+                        onChange: handleConstructionAreaChange,
+                        readOnly: false,
+                        type: "number",
+                        uppercase: false,
+                        required: true,
+                        error: objectConstructionAreaError,
+                      })}
+                    </div>
+                    <h1 className="font-montserrat sm:text-xl md:text-2xl text-xs text-center text-blue-900 opacity-80 ml-8 -mt-1 sm:mt-8 md:mt-16">
+                      Cargue 4 Fotos del Establecimiento
+                    </h1>
+                    <div className="border-t border-gray-300 mt-3 pt-5"></div>
+
+                    <div className="date_payment_economic flex justify-center  items-center mx-auto">
+                      {/* INPUT DE LAS IMAGENES */}
+                      <div>
+                        {images.length < 4 && (
+                          <p className="text-center mb-2 text-blue-900 text-xs sm:text-base md:text-base">
+                            Puedes cargar {4 - images.length} imagen(es) más
+                          </p>
+                        )}
+
+                        {images.length < 4 && (
+                          <label
+                            htmlFor="image-input"
+                            className="relative cursor-pointer "
+                          >
+                            <input
+                              type="file"
+                              accept="image/*"
+                              multiple
+                              id="image-input"
+                              onChange={handleImageUploadNew}
+                              disabled={images.length >= 4}
+                              style={{ display: "none" }}
+                            />
+
+                            <div className="flex items-center justify-center w-full max-w-[300px] mx-auto mb-4">
+                              <div className="flex items-center justify-center text-center w-48 h-12 bg-gray-100 rounded-lg shadow-md hover:bg-gray-200 transition duration-300">
+                                <svg
+                                  className="w-5 h-5 mr-3 text-gray-500 dark:text-gray-400"
+                                  aria-hidden="true"
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  fill="none"
+                                  viewBox="0 0 20 16"
+                                >
+                                  <path
+                                    stroke="currentColor"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth="2"
+                                    d="M13 13h3a3 3 0 0 0 0-6h-.025A5.56 5.56 0 0 0 16 6.5 5.5 5.5 0 0 0 5.207 5.021C5.137 5.017 5.071 5 5 5a4 4 0 0 0 0 8h2.167M10 15V6m0 0L8 8m2-2 2 2"
+                                  />
+                                </svg>
+
+                                <span className="text-sm text-gray-600 dark:text-gray-400">
+                                  seleccionar archivos
+                                </span>
+                              </div>
+                            </div>
+                          </label>
+                        )}
+
+                        {error && (
+                          <p
+                            className="text-center text-xs sm:text-lg md:text-base"
+                            style={{ color: "red" }}
+                          >
+                            {error}
+                          </p>
+                        )}
+                        <div
+                          style={{
+                            display: "flex",
+                            gap: "10px",
+                            marginTop: "20px",
+                          }}
+                        >
+                          {images.map((image, index) => (
+                            <div key={index} style={{ position: "relative" }}>
+                              <img
+                                src={URL.createObjectURL(image)}
+                                alt={`imagen-${index}`}
+                                className="w-[100px] h-[100px] sm:w-[100px] sm:h-[100px] md:w-[200px] md:h-[200px]  object-cover rounded-lg border-2 border-blue-900 justify-between sm:mx-2 md:mx-2 "
+                              />
+                              <button
+                                onClick={(e) => handleRemoveImage(e, index)}
+                                className="absolute top-2 cursor-pointer  justify-center right-4 rounded-full bg-slate-400 text-white hover:bg-red-700"
+                                style={{
+                                  width: "25px",
+                                  height: "25px",
+                                  fontSize: "40px",
+                                  lineHeight: "18px",
+                                  textAlign: "center",
+                                  bottom: "4px",
+                                }}
+                              >
+                                ×
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                    {objectImageError && (
+                      <p className="text-red-600  flex justify-center text-center text-xs sm:text-lg md:text-base">
+                        {objectImageError}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                {currentStep === 6 && (
+                  <Modal
+                    isVisible={showModal}
+                    onClose={() => setShowModal(false)}
+                  />
+                )}
+                {currentStep === 1 && (
+                  <div className="flex justify-end my-2 mr-4">
+                    <button
+                      type="button"
+                      className="mt-2 mb-2 justify-end py-2 px-6 bg-red-500 hover:bg-red-550 text-white font-montserrat rounded-3xl"
+                      onClick={() => {
+                        // Validación para currentStep === 2
+                        if (licenceType == "") {
+                          setObjectLicenceTypeError(
+                            "Debe seleccionar el tipo de Licencia antes de continuar"
+                          );
+                          return;
+                        }
+                        setObjectLicenceTypeError("");
+
+                        handleNext();
+                      }}
+                    >
+                      <p className="flex-1 justify-end text-xs sm:text-sm md:text-base">
+                        <b>SIGUIENTE</b>
+                      </p>
+                    </button>
+                  </div>
+                )}
+                {currentStep == 2 && (
+                  <div className="flex  justify-between mb-10">
+                    <div className="flex justify-end my-2 ml-4">
+                      <button
+                        type="button"
+                        className="justify-end w-2/9 mt-2 py-2 px-6 bg-red-500 hover:bg-red-550 text-white font-montserrat rounded-3xl"
+                        onClick={handleBack}
+                      >
+                        <p className="flex-1 justify-end text-xs sm:text-sm md:text-base">
+                          <b>ANTERIOR</b>
+                        </p>
+                      </button>
+                    </div>
+
+                    {/* Botón "SIGUIENTE" siempre visible en la Vista 2*/}
+                    <div className="flex  justify-center ">
+                      <div className="flex justify-start my-2 mr-4">
+                        <button
+                          type="button"
+                          className="mt-2 mr-0  md:mr-0 py-2 px-6 bg-red-500 hover:bg-red-550 text-white font-montserrat rounded-3xl"
+                          onClick={send_ids}
+                        >
+                          <p className="flex-1 justify-end text-xs sm:text-sm md:text-base">
+                            <b>SIGUIENTE</b>
+                          </p>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                {currentStep == 3 && (
+                  <div className="flex  justify-between mb-10">
+                    <div className="flex justify-end my-2 ml-4">
+                      <button
+                        type="button"
+                        className="justify-end w-2/9 mt-2 py-2 px-6 bg-red-500 hover:bg-red-550 text-white font-montserrat rounded-3xl"
+                        onClick={handleBack}
+                      >
+                        <p className="flex-1 justify-end text-xs sm:text-sm md:text-base">
+                          <b>ANTERIOR</b>
+                        </p>
+                      </button>
+                    </div>
+
+                    {/* Botón "SIGUIENTE" siempre visible en la Vista 2*/}
+                    <div className="flex  justify-center ">
+                      <div className="flex justify-start my-2 mr-4">
+                        <button
+                          type="button"
+                          className="mt-2 mr-0  md:mr-0 py-2 px-6 bg-red-500 hover:bg-red-550 text-white font-montserrat rounded-3xl"
+                          onClick={() => {
+                            if (!validateRequirements()) {
+                              // Detener el proceso si la validación falla
+                              setErrorExpedients(
+                                "Se deben llenar todos los datos de los requisitos que posea."
+                              );
+                              return;
+                            }
+
+                            const isValidFileSize =
+                              validateSizeFiles(requirements);
+                            if (isValidFileSize) {
+                              setErrorExpedients(
+                                "El tamaño total de los archivos adjuntos en los requisitos excede el límite máximo de 7 MB"
+                              );
+                              return;
+                            }
+
+                            // Continuar con el proceso si la validación fue exitosa
+                            setErrorExpedients("");
+
+                            handleNext();
+                          }}
+                        >
+                          <p className="flex-1 justify-end text-xs sm:text-sm md:text-base">
+                            <b>SIGUIENTE</b>
+                          </p>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                {currentStep == 4 && (
+                  <div className="flex  justify-between mb-10">
+                    <div className="flex justify-end my-2 ml-4">
+                      <button
+                        type="button"
+                        className="justify-end w-2/9 mt-2 py-2 px-6 bg-red-500 hover:bg-red-550 text-white font-montserrat rounded-3xl"
+                        onClick={handleBack}
+                      >
+                        <p className="flex-1 justify-end text-xs sm:text-sm md:text-base">
+                          <b>ANTERIOR</b>
+                        </p>
+                      </button>
+                    </div>
+
+                    {/* Botón "SIGUIENTE" siempre visible en la Vista 2*/}
+                    <div className="flex  justify-center ">
+                      <div className="flex justify-start my-2 mr-4">
+                        <button
+                          type="button"
+                          className="mt-2 mr-0  md:mr-0 py-2 px-6 bg-red-500 hover:bg-red-550 text-white font-montserrat rounded-3xl"
+                          onClick={() => {
+                            // Validación para currentStep === 2
+                            if (!parish) {
+                              setObjectParishError(
+                                "Debe agregar la parroquia antes de continuar."
+                              );
+                              return;
+                            }
+                            setObjectParishError("");
+
+                            if (!sector) {
+                              setObjectSectorError(
+                                "Debe ingresar el sector antes de continuar."
+                              );
+                              return; // Evita que el usuario avance si hay errores
+                            }
+                            setObjectSectorError("");
+
+                            if (!street) {
+                              setObjectStreetError(
+                                "Debe seleccionar la calle antes de continuar."
+                              );
+                              return;
+                            }
+                            setObjectStreetError("");
+
+                            if (!building) {
+                              setObjectBuildingError(
+                                "Debe ingresar el edificio antes de continuar."
+                              );
+                              return;
+                            }
+                            setObjectBuildingError("");
+
+                            if (!buildingNumber) {
+                              setObjectBuildingNumberError(
+                                "Debe ingresar el número del edificio antes de continuar."
+                              );
+                              return;
+                            }
+                            setObjectBuildingNumberError("");
+
+                            handleNext();
+                          }}
+                        >
+                          <p className="flex-1 justify-end text-xs sm:text-sm md:text-base">
+                            <b>SIGUIENTE</b>
+                          </p>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                {currentStep == 5 && (
+                  <div className="flex  justify-between md:mb-10 mb-12">
+                    <div className="flex justify-end my-2 ml-4">
+                      <button
+                        type="button"
+                        className="justify-end w-2/9 mt-2 py-2 px-6 bg-red-500 hover:bg-red-550 text-white font-montserrat rounded-3xl"
+                        onClick={handleBack}
+                      >
+                        <p className="flex-1 justify-end text-xs sm:text-sm md:text-base">
+                          <b>ANTERIOR</b>
+                        </p>
+                      </button>
+                    </div>
+
+                    {/* Botón "SIGUIENTE" siempre visible en la Vista 2*/}
+                    <div className="flex  justify-center ">
+                      <div className="flex justify-start my-2 mr-4">
+                        <button
+                          type="button"
+                          className="mt-2 mr-0  md:mr-0 py-2 px-6 bg-red-500 hover:bg-red-550 text-white font-montserrat rounded-3xl"
+                          onClick={handleNext}
+                        >
+                          <p className="flex-1 justify-end text-xs sm:text-sm md:text-base">
+                            <b>SIGUIENTE</b>
+                          </p>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                {currentStep === 6 && (
+                  <div className="flex  justify-between my-2 mb-12 md:mb-10">
+                    <div className="flex justify-end ml-4">
+                      <button
+                        type="button"
+                        className="justify-end w-2/9 mt-10 py-2 px-6 bg-red-500 hover:bg-red-550 text-white font-montserrat rounded-3xl"
+                        onClick={handleBack}
+                      >
+                        <p className="flex-1 justify-end text-xs sm:text-sm md:text-base">
+                          <b>ANTERIOR</b>
+                        </p>
+                      </button>
+                    </div>
+                    <div className="flex  justify-center">
+                      <div className="flex justify-end mr-4">
+                        <button
+                          type="button"
+                          className="mt-10 py-2 px-6 bg-red-500 hover:bg-red-550 text-white font-montserrat rounded-3xl"
+                          onClick={() => {
+                            if (!cadastralNumber) {
+                              setObjectCadastralNumberError(
+                                "Debe seleccionar la cédula catastral antes de continuar."
+                              );
+                              return;
+                            }
+                            setObjectCadastralNumberError("");
+
+                            if (!landArea) {
+                              setobjectLandAreaError(
+                                "Debe ingresar el área en metros cuadrados antes de continuar."
+                              );
+                              return;
+                            }
+                            setobjectLandAreaError("");
+
+                            if (!constructionArea) {
+                              setObjectConstructionAreaError(
+                                "Debe ingresar el área en metros cuadrados antes de continuar."
+                              );
+                              return;
+                            }
+                            setObjectConstructionAreaError("");
+
+                            if (images.length < 4) {
+                              setObjectImageError(
+                                "Por favor, cargue las 4 imágenes requeridas antes de continuar."
+                              );
+                              return;
+                            }
+                            setObjectImageError("");
+                            setShowModal(true);
+                          }}
+                        >
+                          <p className="flex-1 justify-end text-xs sm:text-sm md:text-base">
+                            <b>ENVIAR</b>
+                          </p>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+      <FooterEn />
+    </>
+  );
+};
+
+export default RequestActivityEconomicLicenseCreate;

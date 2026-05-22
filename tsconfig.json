@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "preserve",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+     "typeRoots": ["node_modules/@types", "./types"]
+  },
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", "src/utils/mongoose.ts", "src/app/context/GlobalContext.tsx", "src/models/Taxpayer.js", "src/app/api/auth/[...nextauth]/route.js", "src/app/components/Buttons/ImageUpload.tsx", "src/app/components/Buttons/NavegacionBoton.jsx", "src/app/components/NavigationEvents.tsx", "src/app/global-error.jsx", "src/app/components/OfficialPublication/OffPublications.tsx"],
+  "exclude": ["node_modules"]
+}

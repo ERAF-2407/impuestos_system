@@ -1,0 +1,1391 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  scroll-behavior: smooth;
+}
+
+:root {
+  --foreground-rgb: 0, 0, 0;
+  --background-start-rgb: 214, 219, 220;
+  --background-end-rgb: 255, 255, 255;
+}
+
+.round-modal {
+  border-radius: 2.5rem;
+}
+.round-modals {
+  border-radius: 100em;
+}
+
+.bg-gray-900\/50 {
+  background-color: rgba(17, 24, 39, 0);
+}
+html {
+  scroll-behavior: smooth;
+}
+.cards-container {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2rem; /* Ajusta el espacio entre tarjetas según sea necesario */
+}
+
+.w-48.max-w-sm {
+  flex: 1 0 calc(24% - 20px); /* Ajusta el ancho de las tarjetas y el espacio entre ellas */
+  margin-bottom: 16px; /* Añade un margen inferior para separar las filas de tarjetas */
+}
+.colorInput {
+  background-color: white;
+}
+.opacityInput {
+  opacity: 0.8;
+}
+
+/* 
+ .loader {
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  display: inline-block;
+  border-top: 6px solid #1e3a8a;
+  border-right: 6px solid transparent;
+  box-sizing: border-box;
+  animation: rotation 1s linear infinite;
+}
+.loader::after {
+  content: '';  
+  box-sizing: border-box;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  border-left: 6px solid #ef6b48;
+  border-bottom: 6px solid transparent;
+  animation: rotation 0.5s linear infinite reverse;
+}
+@keyframes rotation {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}  */
+
+/* styles/loadingOverlay.css */
+
+.carga {
+  /* position: absolute;
+  width: 100%;
+  height: 100%;
+top: 0; */
+  background-color: rgba(255, 255, 255, 0.438);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+}
+
+.loading-overlay {
+  position: absolute;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgb(255, 255, 255);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+}
+
+.loader {
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  display: inline-block;
+  border-top: 8px solid #1e3a8a;
+  border-right: 8px solid transparent;
+  box-sizing: border-box;
+  animation: rotation 1s linear infinite;
+}
+
+.loader::after {
+  content: "";
+  box-sizing: border-box;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  border-left: 8px solid #ff3d00;
+  border-bottom: 8px solid transparent;
+  animation: rotation 0.5s linear infinite reverse;
+}
+
+@keyframes rotation {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* Estos estilos son para el circulo de fases, por ejemplo "1 De 7" */
+
+.progress-circle {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  border: 3px solid #2b4b7b;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+}
+
+.progress-bar {
+  width: 0%;
+  height: 100%;
+  background-color: rgba(0, 0, 255, 0.5);
+  border-radius: 50%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  transition: width 0.5s ease-in-out;
+}
+
+.text {
+  color: #000;
+  font-size: 12px;
+  font-weight: bold;
+  z-index: 1;
+}
+
+/* Este estilo es para el input de seleccion de 1-7 Registro de Licencia de Actividades Económicas */
+.input_choice_economic {
+  width: 39.5rem;
+  height: 3rem;
+}
+
+.date_payment_economic {
+  gap: 5.6rem;
+}
+
+#next_button_economic_one {
+  background-color: #ef6b48;
+}
+
+/* Estilos para que se vean los footers en algunas de las secciones, y en otras quede hidden hasta que bajes al final */
+#footer {
+  position: fixed;
+  bottom: 0%;
+  width: 100%;
+}
+
+#footer_in {
+  position: fixed;
+  bottom: 0%;
+  width: 100%;
+}
+
+.redondo {
+  border-radius: 100%;
+}
+
+#footer_ins {
+  position: fixed;
+  bottom: auto;
+  top: auto;
+  width: 100%;
+}
+
+/* Estilo para que no se mueva la imagen del login y el register */
+#hall_image_login {
+  position: fixed;
+  top: 5%;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#hall_image_signup {
+  position: fixed;
+  top: 5%;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.dialog-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh; /* Altura de la ventana del navegador */
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  background-color: #e5e7eb4b;
+  backdrop-filter: blur(4px) !important;
+  z-index: 1000; /* Asegura que el diálogo esté por encima de otros elementos */
+}
+
+/* Este estilo es para alargar los input del registro de perfil 1-3 */
+.input_choice_profile_one {
+  width: 39.5rem;
+}
+
+#next_button_profile {
+  display: flex;
+  justify-content: flex-end;
+}
+
+#modal_declaration {
+  background-color: #e0e6e9;
+}
+
+.modal_declaration {
+  background-color: #e0e6e9;
+}
+
+.map-container {
+  width: 60%;
+  height: 400px;
+  margin: 0 auto; /* Centra el contenedor */
+}
+/* CSS del boton de ver mas en la parte del hearde */
+.cssbuttons-io-button {
+  /* background: #ef6b48; */
+  color: white;
+  font-family: inherit;
+  padding: 0.35em;
+  padding-left: 1.2em;
+  font-size: 17px;
+  font-weight: 500;
+  border-radius: 0.9em;
+  border: none;
+  letter-spacing: 0.05em;
+  display: flex;
+  align-items: center;
+  /* box-shadow: inset 0 0 1.6em -0.6em #ef6b48; */
+  overflow: hidden;
+  position: relative;
+  height: 2.8em;
+  padding-right: 3.3em;
+  cursor: pointer;
+}
+
+.cssbuttons-io-button .icon {
+  background: white;
+  margin-left: 1em;
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.2em;
+  width: 2.2em;
+  border-radius: 0.7em;
+  /* box-shadow: 0.1em 0.1em 0.6em 0.2em #ef6b48; */
+  right: 0.3em;
+  transition: all 0.3s;
+}
+
+.cssbuttons-io-button:hover .icon {
+  width: calc(100% - 0.6em);
+}
+
+.cssbuttons-io-button .icon svg {
+  width: 1.1em;
+  transition: transform 0.3s;
+  /* color: #ef6b48; */
+}
+
+.cssbuttons-io-button:hover .icon svg {
+  transform: translateX(0.1em);
+}
+
+.cssbuttons-io-button:active .icon {
+  transform: scale(0.95);
+}
+
+/* CSS Loader demo */
+
+#page {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+#container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+}
+
+#h3 {
+  color: #2b4b7b;
+  font-size: 1.5rem;
+  font-weight: bold;
+}
+
+#ring {
+  width: 330px;
+  height: 330px;
+  border: 3px medium transparent;
+  border-radius: 50%;
+  position: absolute;
+}
+
+#ring:nth-child(1) {
+  border-bottom: 8px solid #2b4b7b;
+  animation: rotate1 2s linear infinite;
+}
+
+@keyframes rotate1 {
+  from {
+    transform: rotateX(50deg) rotateZ(110deg);
+  }
+
+  to {
+    transform: rotateX(50deg) rotateZ(470deg);
+  }
+}
+
+#ring:nth-child(2) {
+  border-bottom: 8px solid #c8d0d8;
+  animation: rotate2 2s linear infinite;
+}
+
+@keyframes rotate2 {
+  from {
+    transform: rotateX(20deg) rotateY(50deg) rotateZ(20deg);
+  }
+
+  to {
+    transform: rotateX(20deg) rotateY(50deg) rotateZ(380deg);
+  }
+}
+
+#ring:nth-child(3) {
+  border-bottom: 8px solid #57708c;
+  animation: rotate3 2s linear infinite;
+}
+
+@keyframes rotate3 {
+  from {
+    transform: rotateX(40deg) rotateY(130deg) rotateZ(450deg);
+  }
+
+  to {
+    transform: rotateX(40deg) rotateY(130deg) rotateZ(90deg);
+  }
+}
+
+#ring:nth-child(4) {
+  border-bottom: 8px solid #ef6b48;
+  animation: rotate4 2s linear infinite;
+}
+
+@keyframes rotate4 {
+  from {
+    transform: rotateX(70deg) rotateZ(270deg);
+  }
+
+  to {
+    transform: rotateX(70deg) rotateZ(630deg);
+  }
+}
+
+.input_map {
+  width: 16rem;
+}
+
+/* Card De error de carga si no consigue algo  */
+.e-card {
+  margin: 100px auto;
+  background: transparent;
+  box-shadow: 0px 10px 28px -9px rgba(0, 0, 0, 0.45);
+  position: relative;
+  width: 640px;
+  height: 430px;
+  border-radius: 26px;
+  overflow: hidden;
+}
+
+.wave {
+  position: absolute;
+  width: 540px;
+  height: 900px;
+  opacity: 0.6;
+  left: 0;
+
+  top: 1rem;
+  margin-left: 15%;
+  margin-right: 10%;
+  margin-top: -50%;
+  background: linear-gradient(744deg, #af40ff, #000 60%, #00ddeb);
+}
+
+.icons {
+  width: 3em;
+  margin-top: -1em;
+  padding-bottom: 1em;
+}
+
+.infotop {
+  text-align: center;
+  font-size: 20px;
+  position: absolute;
+  top: 5.6em;
+  left: 0;
+  right: 0;
+  color: rgb(255, 255, 255);
+  font-weight: 600;
+}
+
+.name {
+  font-size: 14px;
+  font-weight: 100;
+  position: relative;
+  top: 1em;
+  text-transform: lowercase;
+}
+
+.wave:nth-child(2),
+.wave:nth-child(3) {
+  top: 210px;
+}
+
+.playing .wave {
+  border-radius: 40%;
+  animation: wave 3000ms infinite linear;
+}
+
+.wave {
+  border-radius: 50%;
+  animation: wave 55s infinite linear;
+}
+
+.playing .wave:nth-child(2) {
+  animation-duration: 4000ms;
+}
+
+.wave:nth-child(2) {
+  animation-duration: 50s;
+}
+
+.playing .wave:nth-child(3) {
+  animation-duration: 5000ms;
+}
+
+.wave:nth-child(3) {
+  animation-duration: 45s;
+}
+
+@keyframes wave {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+#wifi-loader {
+  --background: #62abff;
+  --front-color: #ef6b48;
+  --back-color: #c3c8de;
+  --text-color: #2b4b7b;
+  width: 64px;
+  height: 64px;
+  border-radius: 50px;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+#imgs {
+  background-image: url("../../public/Guiriri.png");
+  position: absolute;
+  top: 0px;
+  width: 100%; /* Ajusta según sea necesario */
+  height: 100%; /* Ajusta según sea necesario */
+}
+
+#wifi-loader .text {
+  position: absolute;
+  top: 1rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-transform: capitalize;
+  font-weight: 500;
+  font-size: 24px;
+  letter-spacing: 0.4px;
+}
+
+#wifi-loader .text::before,
+#wifi-loader .text::after {
+  content: attr(data-text);
+}
+
+#wifi-loader .text::before {
+  color: var(--text-color);
+}
+
+#wifi-loader .text::after {
+  color: var(--front-color);
+  animation: text-animation76 3s ease infinite;
+  position: absolute;
+  left: 0;
+}
+
+@keyframes text-animation76 {
+  0% {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  50% {
+    clip-path: inset(0);
+  }
+
+  100% {
+    clip-path: inset(0 0 0 100%);
+  }
+}
+
+#card_map {
+  background-color: #e2eff9;
+}
+
+.your-indicator {
+  display: flex;
+  justify-content: center;
+  text-align: center;
+  position: absolute;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0 auto;
+  user-select: none;
+}
+
+.background_propaganda {
+  background-color: #e3e7ec;
+}
+
+.input_choice_propaganda {
+  background-color: #c0cad7;
+  width: 14.5rem;
+  height: 3rem;
+}
+
+.input_choice_propagandas {
+  background-color: #e1e3e3;
+  width: 14.5rem;
+  height: 3rem;
+}
+
+.icono-grande {
+  width: 30px;
+  height: auto;
+}
+
+.select-container option {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ////////////////////////////// */
+
+/* Hide the default checkbox */
+.containers input {
+  position: absolute;
+  opacity: 0;
+  cursor: pointer;
+  height: 0;
+  width: 0;
+}
+
+.containers {
+  display: block;
+  position: relative;
+  cursor: pointer;
+  font-size: 25px;
+  user-select: none;
+}
+
+/* Create a custom checkbox */
+.checkmark {
+  position: relative;
+  top: 0;
+  left: 0;
+  height: 1.3em;
+  width: 1.3em;
+  background-color: #d3d3d3;
+  transition: all 0.3s;
+  border-radius: 20%;
+}
+
+/* When the checkbox is checked, add a blue background */
+.containers input:checked ~ .checkmark {
+  background-color: #2b4b7b;
+  animation: pop 0.5s;
+  animation-direction: alternate;
+}
+
+/* Create the checkmark/indicator (hidden when not checked) */
+.checkmark:after {
+  content: "";
+  position: absolute;
+  display: none;
+}
+
+/* Show the checkmark when checked */
+.container input:checked ~ .checkmark:after {
+  display: block;
+}
+
+/* Style the checkmark/indicator */
+.containers .checkmark:after {
+  left: 0.55em;
+  top: 0.35em;
+  width: 0.25em;
+  height: 0.5em;
+  border: solid white;
+  border-width: 0 0.15em 0.15em 0;
+  transform: rotate(45deg);
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(0.9);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+.button {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background-color: rgba(86, 112, 139, 255);
+  border: none;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0px 0px 20px rgba(0, 0, 0, 0.164);
+  cursor: pointer;
+  transition-duration: 0.5s;
+  overflow: hidden;
+  position: relative;
+}
+
+.svgIcon {
+  width: 12px;
+  transition-duration: 0.3s;
+}
+
+.svgIcon path {
+  fill: white;
+}
+
+.button:hover {
+  width: 80px;
+  border-radius: 50px;
+  transition-duration: 0.9s;
+  background-color: rgb(255, 69, 69);
+  align-items: center;
+}
+
+.button:hover .svgIcon {
+  width: 50px;
+  transition-duration: 0.3s;
+  transform: translateY(60%);
+}
+
+.button::before {
+  position: absolute;
+  top: -20px;
+  content: "Eliminar";
+  color: white;
+  transition-duration: 0.3s;
+  font-size: 2px;
+}
+
+.button:hover::before {
+  font-size: 13px;
+  opacity: 1;
+  transform: translateY(30px);
+  transition-duration: 0.9s;
+}
+
+/* From Uiverse.io by vinodjangid07 */
+.buttons {
+  border-radius: 50%;
+  background-color: #2b4b7b;
+  border: none;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0px 0px 20px rgba(0, 0, 0, 0.164);
+  cursor: pointer;
+  transition-duration: 0.3s;
+  overflow: hidden;
+  position: relative;
+  gap: 2px;
+}
+.trash {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background-color: #ca1717;
+  border: none;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0px 0px 20px rgba(0, 0, 0, 0.164);
+  cursor: pointer;
+  transition-duration: 0.3s;
+  overflow: hidden;
+  position: relative;
+  gap: 2px;
+}
+.edit {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background-color: #3dd65f;
+  border: none;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0px 0px 20px rgba(0, 0, 0, 0.164);
+  cursor: pointer;
+  transition-duration: 0.3s;
+  overflow: hidden;
+  position: relative;
+  gap: 2px;
+}
+.svgIcon {
+  width: 12px;
+  transition-duration: 0.3s;
+}
+
+.svgIcon path {
+  fill: white;
+}
+
+.buttons:hover {
+  transition-duration: 0.3s;
+  background-color: rgb(255, 69, 69);
+  align-items: center;
+  gap: 0;
+}
+
+.bin-top {
+  transform-origin: bottom right;
+}
+.buttons:hover .bin-top {
+  transition-duration: 0.5s;
+  transform: rotate(160deg);
+}
+
+.text-truncate {
+  white-space: nowrap; /* Evita que el texto se ajuste automáticamente */
+  overflow: hidden; /* Oculta el texto que excede el contenedor */
+  text-overflow: ellipsis; /* Agrega puntos suspensivos al final del texto cuando este excede el contenedor */
+  max-width: 200px; /* Define un ancho máximo para el contenedor del texto */
+}
+
+.scrollable-tbody {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 120px;
+  height: 34px;
+}
+
+.switch input {
+  display: none;
+}
+
+.slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #2b4b7b;
+  -webkit-transition: 0.4s;
+  transition: 0.4s;
+  border-radius: 34px;
+}
+
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 26px;
+  width: 26px;
+  left: 4px;
+  bottom: 4px;
+  background-color: white;
+  -webkit-transition: 0.4s;
+  transition: 0.4s;
+  border-radius: 50%;
+}
+
+input:checked + .slider {
+  background-color: #2596be;
+}
+
+input:focus + .slider {
+  box-shadow: 0 0 1px #000000;
+}
+
+input:checked + .slider:before {
+  -webkit-transform: translateX(26px);
+  -ms-transform: translateX(26px);
+  transform: translateX(85px);
+}
+
+/*------ ADDED CSS ---------*/
+.slider:after {
+  content: "Si";
+  color: white;
+  display: block;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  top: 50%;
+  left: 50%;
+  font-size: 20px;
+  font-family: Verdana, sans-serif;
+}
+
+input:checked + .slider:after {
+  content: "No";
+}
+
+/*--------- END --------*/
+
+.sliderPayment {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #3c3c3c;
+  -webkit-transition: 0.4s;
+  transition: 0.4s;
+  border-radius: 34px;
+}
+
+.sliderPayment:before {
+  position: absolute;
+  content: "";
+  height: 26px;
+  width: 26px;
+  left: 4px;
+  bottom: 4px;
+  background-color: white;
+  -webkit-transition: 0.4s;
+  transition: 0.4s;
+  border-radius: 50%;
+}
+
+input:checked + .sliderPayment {
+  background-color: #0e6eb8;
+}
+
+input:focus + .sliderPayment {
+  box-shadow: 0 0 1px #2196f3;
+}
+
+input:checked + .sliderPayment:before {
+  -webkit-transform: translateX(26px);
+  -ms-transform: translateX(26px);
+  transform: translateX(85px);
+}
+
+.sliderPayment:after {
+  content: "No";
+  color: white;
+  display: block;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  top: 50%;
+  left: 50%;
+  font-size: 20px;
+  font-family: Verdana, sans-serif;
+}
+
+input:checked + .sliderPayment:after {
+  content: "Si";
+}
+
+/* From Uiverse.io by david-mohseni */
+.wrapper {
+  display: inline-flex;
+  list-style: none;
+  height: 50px;
+  width: 100%;
+  font-size: 4rem;
+  padding-top: 40px;
+  font-family: "Poppins", sans-serif;
+  justify-content: center;
+}
+
+.wrapper .icon {
+  position: relative;
+  background: #2b4b7b;
+  border-radius: 50%;
+  margin: 10px;
+  width: 35px;
+  height: 35px;
+  font-size: 15px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  box-shadow: 0 10px 10px rgba(0, 0, 0, 0.1);
+  cursor: pointer;
+  transition: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+.wrapper .tooltip {
+  position: absolute;
+  top: 0;
+  font-size: 15px;
+  background: #fff;
+  color: #fff;
+  padding: 5px 8px;
+  border-radius: 5px;
+  box-shadow: 0 10px 10px rgba(0, 0, 0, 0.1);
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+.wrapper .tooltip::before {
+  position: absolute;
+  content: "";
+  height: 8px;
+  width: 8px;
+  background: #fff;
+  bottom: -3px;
+  left: 50%;
+  transform: translate(-50%) rotate(45deg);
+  transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+.wrapper .icon:hover .tooltip {
+  top: -55px;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.wrapper .icon:hover span,
+.wrapper .icon:hover .tooltip {
+  text-shadow: 0px -1px 0px rgba(0, 0, 0, 0.1);
+}
+
+.wrapper .instagram:hover,
+.wrapper .instagram:hover .tooltip,
+.wrapper .instagram:hover .tooltip::before {
+  background: #65d17d;
+  color: #fff;
+  transition: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+.wrappers .tooltip::before {
+  position: absolute;
+  content: "";
+  height: 8px;
+  width: 8px;
+  background: #fff;
+  bottom: -3px;
+  left: 50%;
+  transform: translate(-50%) rotate(45deg);
+  transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+.menu-transition {
+  transition: opacity 1s ease, transform 0.4s ease;
+  opacity: 0;
+  transform: translateX(-90px); /* Mueve el menú un poco hacia arriba */
+  visibility: hidden; /* Esconde el menú cuando está cerrado */
+}
+
+.menu-transition.show {
+  opacity: 1;
+  transform: translateX(0); /* Restablece la posición cuando está abierto */
+  visibility: visible; /* Muestra el menú */
+}
+
+.menu-transition.closing {
+  transition: opacity 0.9s ease, transform 1s ease;
+  opacity: 0; /* Asegúrate de que la opacidad baje a 0 */
+  z-index: 50%;
+  transform: translateX(-90px); /* Mantiene el movimiento hacia arriba */
+  visibility: visible; /* Se queda visible durante la transición */
+}
+
+.menu-transitionns {
+  transition: opacity 0.9s ease, transform 1s ease;
+  opacity: 0; /* Inicia con opacidad 0 */
+  transform: translateX(-90px); /* Mueve el menú fuera de vista */
+  visibility: hidden; /* Esconde el menú cuando está cerrado */
+}
+
+.menu-transitionns.showns {
+  opacity: 1; /* Visible */
+  transform: translateX(0); /* Restablece la posición */
+  visibility: visible; /* Muestra el menú */
+}
+
+.menu-transitionns.closingns {
+  transition: opacity 0.9s ease, transform 1s ease;
+  opacity: 100; /* Asegúrate de que la opacidad baje a 0 */
+  transform: translateX(-200px); /* Mantiene el movimiento hacia arriba */
+  visibility: visible; /* Se queda visible durante la transición */
+}
+
+.menu-transitions {
+  max-height: 0;
+  opacity: 0;
+  transition: max-height 0.3s ease-in-out, opacity 0.3s ease-in-out;
+  overflow: hidden;
+}
+
+.menu-transitions.shows {
+  max-height: 500px; /* Cambia esto según el contenido */
+  opacity: 1;
+}
+
+/* /////////////////////////////////////////////////////////////////// */
+
+/* From Uiverse.io by david-mohseni */
+.wrappers {
+  display: inline-flex;
+  list-style: none;
+  height: 120px;
+  width: 100%;
+  padding-top: 40px;
+  font-family: "Poppins", sans-serif;
+  justify-content: center;
+}
+
+.wrappers .icons {
+  position: relative;
+  background: #fff;
+  border-radius: 50%;
+  margin: 10px;
+  width: 50px;
+  height: 50px;
+  font-size: 18px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  box-shadow: 0 10px 10px rgba(0, 0, 0, 0.1);
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+.wrappers .tooltips {
+  position: absolute;
+  top: 0;
+  font-size: 14px;
+  background: #fff;
+  color: #fff;
+  padding: 5px 8px;
+  border-radius: 5px;
+  box-shadow: 0 10px 10px rgba(0, 0, 0, 0.1);
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+.wrappers .tooltips::before {
+  position: absolute;
+  content: "";
+  height: 8px;
+  width: 8px;
+  background: #fff;
+  bottom: -3px;
+  left: 50%;
+  transform: translate(-50%) rotate(45deg);
+  transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+.wrappers .icons:hover .tooltips {
+  top: -45px;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.wrappers .icons:hover span,
+.wrappers .icons:hover .tooltips {
+  text-shadow: 0px -1px 0px rgba(0, 0, 0, 0.1);
+}
+
+.wrappers .facebooks:hover,
+.wrappers .facebooks:hover .tooltips,
+.wrappers .facebooks:hover .tooltips::before {
+  background: #1877f2;
+  color: #fff;
+}
+
+.wrappers .twitters:hover,
+.wrappers .twitters:hover .tooltips,
+.wrappers .twitters:hover .tooltips::before {
+  background: #1da1f2;
+  color: #fff;
+}
+
+.wrappers .instagrams:hover,
+.wrappers .instagrams:hover .tooltips,
+.wrappers .instagrams:hover .tooltips::before {
+  background: #e4405f;
+  color: #fff;
+}
+
+.styles {
+  background: #000;
+  color: #1da1f2;
+}
+
+/* Estilos por defecto */
+.flex-container {
+  display: flex;
+  flex-direction: column; /* Colocar el texto debajo del video por defecto */
+  align-items: center;
+}
+
+.video-container {
+  width: 100%;
+  max-width: 600px; /* Tamaño máximo del video */
+}
+
+/* Estilos para pantallas grandes */
+@media (min-width: 768px) {
+  .flex-container {
+    flex-direction: row; /* Colocar el texto al lado del video en pantallas grandes */
+  }
+
+  .video-container {
+    width: 50%; /* Tamaño más pequeño del video en pantallas grandes */
+  }
+}
+
+/* .error-bar {
+  position: fixed;
+  top: 0;
+  left: 100%; 
+  width: 20%;
+  height: 50px;
+  background-color: red;
+  color: white;
+  text-align: center;
+  line-height: 50px;
+  z-index: 10000;
+  animation: slideIn 2s forwards;
+} */
+
+/* @keyframes slideIn {
+  0% {
+    left: 100%;
+  }
+  100% {
+    left: 80%; 
+  }} */
+.flex-container {
+  display: flex;
+  flex-direction: column;
+}
+
+.status-badges {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.button-container {
+  display: flex;
+  justify-content: space-around;
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .flex-container {
+    flex-direction: row;
+  }
+
+  .status-badges {
+    width: 40%;
+  }
+
+  .button-container {
+    width: 60%;
+  }
+}
+
+@media (min-width: 1200px) {
+  .status-badges {
+    width: 30%;
+  }
+
+  .button-container {
+    width: 70%;
+  }
+}
+
+/* From Uiverse.io by Valeron-T */
+.cardss {
+  display: flex;
+  height: 70px;
+  width: 350px;
+  justify-content: center;
+}
+
+.cardss svg {
+  position: absolute;
+  display: flex;
+  width: 60%;
+  height: 100%;
+  font-size: 24px;
+  font-weight: 700;
+  opacity: 1;
+  transition: opacity 0.25s;
+  z-index: 2;
+  padding: 0.25rem;
+  cursor: pointer;
+}
+
+.cardss .social-link1,
+.cardss .social-link2,
+.cardss .social-link3,
+.cardss .social-link4,
+.cardss .social-link5 {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 25%;
+  color: whitesmoke;
+  font-size: 24px;
+  text-decoration: none;
+  transition: 0.25s;
+  border-radius: 50px;
+}
+
+.cardss svg {
+  transform: scale(1);
+}
+
+.cardss .social-link1:hover {
+  background: #f09433;
+  background: -moz-linear-gradient(
+    45deg,
+    #f09433 0%,
+    #e6683c 25%,
+    #dc2743 50%,
+    #cc2366 75%,
+    #bc1888 100%
+  );
+  background: -webkit-linear-gradient(
+    45deg,
+    #f09433 0%,
+    #e6683c 25%,
+    #dc2743 50%,
+    #cc2366 75%,
+    #bc1888 100%
+  );
+  background: linear-gradient(
+    45deg,
+    #f09433 0%,
+    #e6683c 25%,
+    #dc2743 50%,
+    #cc2366 75%,
+    #bc1888 100%
+  );
+  filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#f09433', endColorstr='#bc1888',GradientType=1 );
+  animation: bounce_613 0.4s linear;
+}
+
+.cardss .social-link2:hover {
+  background-color: #00ccff;
+  animation: bounce_613 0.4s linear;
+}
+
+.cardss .social-link3:hover {
+  background-color: #1d4292;
+  animation: bounce_613 0.4s linear;
+}
+
+.cardss .social-link4:hover {
+  background-color: #0a66c2;
+  animation: bounce_613 0.4s linear;
+}
+
+.cardss .social-link5:hover {
+  background-color: #ff0000;
+  animation: bounce_613 0.4s linear;
+}
+/* .cardss .social-link6:hover {
+  background-color: #ff0000;
+  animation: bounce_613 0.4s linear;
+}
+.cardss .social-link7:hover {
+  background-color: #ff0000;
+  animation: bounce_613 0.4s linear;
+} */
+
+@keyframes bounce_613 {
+  40% {
+    transform: scale(1.4);
+  }
+
+  60% {
+    transform: scale(0.8);
+  }
+
+  80% {
+    transform: scale(1.2);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
